@@ -1,0 +1,758 @@
+<title>Mötesloggen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f3ee;
+    --surface:#ffffff;
+    --surface-raised:#fffdfa;
+    --ink:#211d16;
+    --ink-soft:#4a4438;
+    --muted:#8a8071;
+    --line:#e6e0d4;
+    --accent:#3a5a8c;
+    --accent-ink:#25406b;
+    --accent-soft:#e4ebf5;
+    --done:#4a7c59;
+    --done-soft:#e6efe8;
+    --warn:#b5793a;
+    --warn-soft:#f5ead9;
+    --danger:#a8483a;
+    --danger-soft:#f5e4e0;
+    --focus:#3a5a8c;
+    --shadow: 0 1px 2px rgba(33,29,22,0.06), 0 6px 20px -8px rgba(33,29,22,0.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17140f;
+      --surface:#211c15;
+      --surface-raised:#26211a;
+      --ink:#f1ece1;
+      --ink-soft:#cdc4b3;
+      --muted:#948a78;
+      --line:#332c21;
+      --accent:#8fb0e0;
+      --accent-ink:#cfe0f7;
+      --accent-soft:#28344a;
+      --done:#8fc39d;
+      --done-soft:#243328;
+      --warn:#e0ac6c;
+      --warn-soft:#3a2e1a;
+      --danger:#e0897a;
+      --danger-soft:#3a2420;
+      --focus:#8fb0e0;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 6px 24px -10px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#17140f;
+    --surface:#211c15;
+    --surface-raised:#26211a;
+    --ink:#f1ece1;
+    --ink-soft:#cdc4b3;
+    --muted:#948a78;
+    --line:#332c21;
+    --accent:#8fb0e0;
+    --accent-ink:#cfe0f7;
+    --accent-soft:#28344a;
+    --done:#8fc39d;
+    --done-soft:#243328;
+    --warn:#e0ac6c;
+    --warn-soft:#3a2e1a;
+    --danger:#e0897a;
+    --danger-soft:#3a2420;
+    --focus:#8fb0e0;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 6px 24px -10px rgba(0,0,0,0.6);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"IBM Plex Sans", system-ui, sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--accent-soft); color:var(--accent-ink); }
+  a{ color:var(--accent-ink); }
+  :focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+
+  .shell{
+    max-width:1100px;
+    margin:0 auto;
+    padding:28px 20px 80px;
+  }
+
+  header.top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    border-bottom:1px solid var(--line);
+    padding-bottom:18px;
+    margin-bottom:28px;
+  }
+  header.top .title-block h1{
+    font-family:"Fraunces", Georgia, serif;
+    font-weight:600;
+    font-size:30px;
+    letter-spacing:-0.01em;
+    margin:0 0 4px;
+    text-wrap:balance;
+  }
+  header.top .title-block p{
+    margin:0;
+    color:var(--muted);
+    font-size:13.5px;
+  }
+  .top-actions{ display:flex; align-items:center; gap:10px; }
+
+  .btn{
+    appearance:none;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--ink);
+    font:inherit;
+    font-size:13px;
+    font-weight:500;
+    padding:8px 14px;
+    border-radius:7px;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .btn:hover{ border-color:var(--muted); }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:var(--surface);
+  }
+  .btn-primary:hover{ background:var(--accent-ink); border-color:var(--accent-ink); }
+  .btn-ghost{ background:transparent; border-color:transparent; color:var(--muted); }
+  .btn-ghost:hover{ color:var(--ink); border-color:var(--line); }
+  .btn-small{ padding:5px 10px; font-size:12px; border-radius:6px; }
+  .btn[disabled]{ opacity:.5; cursor:default; }
+  .btn .spin{
+    width:12px;height:12px;border-radius:50%;
+    border:2px solid currentColor; border-right-color:transparent;
+    animation:spin .7s linear infinite; display:inline-block;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce){ .btn .spin{ animation:none; } }
+
+  .layout{
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:28px;
+    align-items:start;
+  }
+  @media (max-width:820px){
+    .layout{ grid-template-columns:1fr; }
+  }
+
+  .banner{
+    display:flex; align-items:flex-start; gap:10px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    border-radius:8px;
+    padding:12px 14px;
+    margin-bottom:18px;
+    font-size:13.5px;
+  }
+  .banner.warn{ background:var(--warn-soft); border-color:transparent; color:var(--ink); }
+  .banner.danger{ background:var(--danger-soft); border-color:transparent; }
+  .banner .dot{ width:8px;height:8px;border-radius:50%; margin-top:5px; flex:none; background:var(--muted); }
+  .banner.warn .dot{ background:var(--warn); }
+  .banner.danger .dot{ background:var(--danger); }
+  .banner a{ text-decoration:underline; }
+
+  section.log h2, aside.todos h2{
+    font-family:"Fraunces", Georgia, serif;
+    font-size:15px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    margin:0 0 14px;
+  }
+
+  .meeting{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    margin-bottom:14px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .meeting > summary{
+    list-style:none;
+    cursor:pointer;
+    padding:16px 18px;
+    display:grid;
+    grid-template-columns:88px 1fr auto;
+    gap:16px;
+    align-items:start;
+  }
+  .meeting > summary::-webkit-details-marker{ display:none; }
+  .meeting > summary:focus-visible{ outline-offset:-2px; }
+
+  .m-when{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    line-height:1.4;
+    padding-top:2px;
+  }
+  .m-when .day{ font-weight:500; color:var(--ink-soft); display:block; }
+
+  .m-main .m-title{
+    font-family:"Fraunces", Georgia, serif;
+    font-size:17px;
+    font-weight:500;
+    margin:0 0 6px;
+    text-wrap:balance;
+  }
+  .m-main .m-summary{
+    color:var(--ink-soft);
+    font-size:13.5px;
+    margin:0;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .meeting[open] .m-main .m-summary{ -webkit-line-clamp:unset; }
+  .m-keywords{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .kw{
+    font-size:11px; padding:3px 8px; border-radius:20px;
+    background:var(--accent-soft); color:var(--accent-ink);
+    font-weight:500; letter-spacing:.01em;
+  }
+  .m-meta{
+    text-align:right; font-family:"IBM Plex Mono", monospace;
+    font-size:11.5px; color:var(--muted); white-space:nowrap;
+  }
+  .m-meta .chevron{
+    display:block; margin-top:8px; margin-left:auto;
+    width:16px; height:16px; color:var(--muted);
+    transition:transform .15s ease;
+  }
+  .meeting[open] .m-meta .chevron{ transform:rotate(90deg); }
+
+  .m-body{ padding:0 18px 18px; border-top:1px solid var(--line); }
+  .m-body-inner{ padding-top:16px; display:grid; gap:18px; }
+  .m-body h3{
+    font-size:11.5px; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--muted); margin:0 0 8px; font-weight:600;
+  }
+  .m-actionitems{ display:grid; gap:10px; }
+  .ai-owner{ font-size:12px; font-weight:600; color:var(--ink-soft); margin:0 0 4px; }
+  .ai-line{
+    display:flex; align-items:flex-start; gap:8px;
+    font-size:13.5px; color:var(--ink-soft); margin-bottom:4px;
+  }
+  .ai-line input[type=checkbox]{ margin-top:3px; accent-color:var(--accent); }
+  .ai-empty{ color:var(--muted); font-size:13px; font-style:italic; }
+
+  .m-footer{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .m-open-link{ font-size:12.5px; color:var(--muted); text-decoration:none; }
+  .m-open-link:hover{ color:var(--accent-ink); text-decoration:underline; }
+
+  .quick-add{ display:flex; gap:8px; }
+  .quick-add input[type=text]{
+    flex:1; font:inherit; font-size:13px;
+    border:1px solid var(--line); background:var(--bg);
+    border-radius:6px; padding:7px 10px; color:var(--ink);
+  }
+  .quick-add input[type=text]:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+
+  .skeleton{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:16px 18px; margin-bottom:14px; box-shadow:var(--shadow);
+  }
+  .sk-line{ height:11px; border-radius:4px; background:var(--line); margin-bottom:8px; overflow:hidden; position:relative; }
+  .sk-line::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation:shimmer 1.4s infinite;
+  }
+  @media (prefers-reduced-motion:reduce){ .sk-line::after{ animation:none; } }
+  @keyframes shimmer{ from{ transform:translateX(-100%);} to{ transform:translateX(100%);} }
+
+  .empty{
+    border:1px dashed var(--line); border-radius:10px; padding:32px 20px;
+    text-align:center; color:var(--muted); font-size:13.5px;
+  }
+
+  aside.todos{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:18px; box-shadow:var(--shadow); position:sticky; top:20px;
+  }
+  .todo-add{ display:flex; gap:8px; margin-bottom:14px; }
+  .todo-add input[type=text]{
+    flex:1; font:inherit; font-size:13px; border:1px solid var(--line);
+    background:var(--bg); border-radius:6px; padding:7px 10px; color:var(--ink);
+  }
+  .todo-list{ list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+  .todo-item{
+    display:flex; align-items:flex-start; gap:9px;
+    padding:9px 6px; border-radius:6px; border-bottom:1px solid var(--line);
+  }
+  .todo-item:last-child{ border-bottom:none; }
+  .todo-item input[type=checkbox]{ margin-top:3px; accent-color:var(--done); flex:none; }
+  .todo-text{ flex:1; font-size:13.5px; color:var(--ink-soft); }
+  .todo-item.done .todo-text{ color:var(--muted); text-decoration:line-through; }
+  .todo-src{ display:block; font-size:11px; color:var(--muted); margin-top:2px; }
+  .todo-del{
+    flex:none; background:none; border:none; cursor:pointer; color:var(--muted);
+    font-size:15px; line-height:1; padding:2px 4px; border-radius:4px;
+  }
+  .todo-del:hover{ color:var(--danger); background:var(--danger-soft); }
+  .todo-empty{ color:var(--muted); font-size:13px; padding:8px 6px; }
+  .todo-count{ font-family:"IBM Plex Mono", monospace; font-size:11px; color:var(--muted); font-weight:400; text-transform:none; letter-spacing:0; }
+
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; overflow:hidden;
+    clip:rect(0 0 0 0); white-space:nowrap; border:0; padding:0; margin:-1px;
+  }
+</style>
+
+<div class="shell">
+  <header class="top">
+    <div class="title-block">
+      <h1>Mötesloggen</h1>
+      <p>Dina Fireflies-möten i datumordning, med sammanfattning och uppgifter.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-small" id="refresh-btn" type="button">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13.65 2.35A7 7 0 1 0 15 8" stroke-linecap="round"/><path d="M13 1v4h-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Uppdatera
+      </button>
+    </div>
+  </header>
+
+  <div id="banners"></div>
+
+  <div class="layout">
+    <section class="log" aria-label="Möten">
+      <h2>Möten</h2>
+      <div id="meetings"></div>
+    </section>
+
+    <aside class="todos" aria-label="Uppgifter">
+      <h2>Uppgifter <span class="todo-count" id="todo-count"></span></h2>
+      <form class="todo-add" id="todo-add-form">
+        <input type="text" id="todo-add-input" placeholder="Lägg till en uppgift…" autocomplete="off">
+        <button class="btn btn-small btn-primary" type="submit">Lägg till</button>
+      </form>
+      <ul class="todo-list" id="todo-list"></ul>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TOOL_INPUT = { limit: 50, format: "json" };
+  var mcpNS = null, dbNS = null;
+  var meetings = null;       // null = not loaded yet
+  var meetingsError = null;  // {code,message} | null
+  var meetingsStale = false; // showing cached data while an error is present
+  var todos = [];
+  var todosError = null;
+  var dbReady = false;
+  var openMeetings = {};     // id -> bool, preserves <details> state across re-renders
+  var refreshing = false;
+
+  function el(tag, attrs, children){
+    var node = document.createElement(tag);
+    if (attrs) for (var k in attrs){
+      if (k === "class") node.className = attrs[k];
+      else if (k === "html") node.innerHTML = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (children||[]).forEach(function(c){ if (c) node.appendChild(c); });
+    return node;
+  }
+  function text(t){ return document.createTextNode(t); }
+  function fmtDate(iso){
+    try{
+      var d = new Date(iso);
+      var day = d.toLocaleDateString("sv-SE", { weekday:"short", day:"numeric", month:"short" });
+      var time = d.toLocaleTimeString("sv-SE", { hour:"2-digit", minute:"2-digit" });
+      return { day: day, time: time };
+    }catch(e){ return { day:"–", time:"" }; }
+  }
+  function fmtDuration(min){
+    if (typeof min !== "number" || isNaN(min)) return "";
+    var m = Math.round(min);
+    if (m < 60) return m + " min";
+    var h = Math.floor(m/60), rem = m%60;
+    return h + "h" + (rem ? " " + rem + "min" : "");
+  }
+  function parseActionItems(raw){
+    if (!raw || typeof raw !== "string") return [];
+    var lines = raw.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+    var groups = [], owner = null, current = null;
+    lines.forEach(function(line){
+      var m = line.match(/^\*\*(.+?)\*\*$/);
+      if (m){
+        owner = m[1];
+        current = { owner: owner, items: [] };
+        groups.push(current);
+      } else {
+        if (!current){ current = { owner: null, items: [] }; groups.push(current); }
+        current.items.push(line);
+      }
+    });
+    return groups;
+  }
+
+  // ---------- banners ----------
+  var bannerEl = document.getElementById("banners");
+  function showBanner(kind, msg, linkText, linkHref){
+    bannerEl.innerHTML = "";
+    if (!msg) return;
+    var d = el("div", { class: "banner " + kind });
+    d.appendChild(el("span", { class: "dot" }));
+    var p = el("span", {}, [text(msg)]);
+    if (linkText){
+      p.appendChild(text(" "));
+      var a = el("a", { href: linkHref || "#", target: "_blank", rel: "noopener" }, [text(linkText)]);
+      p.appendChild(a);
+    }
+    d.appendChild(p);
+    bannerEl.appendChild(d);
+  }
+  function clearBanner(){ bannerEl.innerHTML = ""; }
+
+  function mcpErrorBanner(err){
+    switch(err && err.code){
+      case "needs_reauth":
+        return { kind:"warn", msg:"Fireflies-anslutningen behöver återanslutas." };
+      case "server_not_connected":
+        return { kind:"warn", msg:"Fireflies är inte anslutet i den här sessionen." };
+      case "selection_required":
+        return { kind:"warn", msg:"Flera Fireflies-konton hittades — välj ett i anslutningsprompten som visas i sidopanelen." };
+      case "not_granted":
+      case "capability_disabled":
+      case "capability_removed":
+        return { kind:"danger", msg:"Den här vyn saknar behörighet att hämta Fireflies-data." };
+      case "blocked_by_policy":
+        return { kind:"danger", msg:"Din organisations policy blockerar den här hämtningen." };
+      case "approval_required":
+        return { kind:"warn", msg:"Åtgärden kräver ett godkännande som inte stöds här ännu." };
+      case "server_unavailable":
+        return { kind:"warn", msg:"Fireflies svarar inte just nu. Försöker igen automatiskt…" };
+      case "bad_request":
+      case "transform_error":
+        return { kind:"danger", msg:"Något gick fel i anropet mot Fireflies." };
+      default:
+        return { kind:"danger", msg:"Kunde inte hämta möten just nu." };
+    }
+  }
+
+  // ---------- render: meetings ----------
+  var meetingsEl = document.getElementById("meetings");
+
+  function renderSkeleton(){
+    meetingsEl.innerHTML = "";
+    for (var i=0;i<4;i++){
+      var s = el("div", { class:"skeleton" });
+      s.appendChild(el("div", { class:"sk-line", style:"width:40%" }));
+      s.appendChild(el("div", { class:"sk-line", style:"width:85%" }));
+      s.appendChild(el("div", { class:"sk-line", style:"width:60%" }));
+      meetingsEl.appendChild(s);
+    }
+  }
+
+  function renderMeetings(){
+    meetingsEl.innerHTML = "";
+
+    if (meetingsError && !meetings){
+      var b = mcpErrorBanner(meetingsError);
+      var box = el("div", { class:"empty" }, [text(b.msg)]);
+      meetingsEl.appendChild(box);
+      return;
+    }
+    if (meetings === null){
+      renderSkeleton();
+      return;
+    }
+    if (meetings.length === 0){
+      meetingsEl.appendChild(el("div", { class:"empty" }, [text("Inga möten hittades i Fireflies ännu.")]));
+      return;
+    }
+
+    var sorted = meetings.slice().sort(function(a,b){
+      return new Date(b.dateString||0) - new Date(a.dateString||0);
+    });
+
+    sorted.forEach(function(mtg){
+      meetingsEl.appendChild(renderMeetingCard(mtg));
+    });
+  }
+
+  function renderMeetingCard(mtg){
+    var id = String(mtg.id || "");
+    var when = fmtDate(mtg.dateString);
+    var summary = (mtg.summary && mtg.summary.short_summary) || "";
+    var keywords = (mtg.summary && mtg.summary.keywords) || [];
+    var actionGroups = parseActionItems(mtg.summary && mtg.summary.action_items);
+
+    var details = el("details", { class:"meeting" });
+    if (openMeetings[id]) details.setAttribute("open", "");
+    details.addEventListener("toggle", function(){ openMeetings[id] = details.open; });
+
+    var sum = el("summary", {});
+    var whenEl = el("div", { class:"m-when" }, [
+      el("span", { class:"day" }, [text(when.day)]),
+      text(when.time)
+    ]);
+    var mainEl = el("div", { class:"m-main" }, [
+      el("p", { class:"m-title" }, [text(mtg.title || "Namnlöst möte")]),
+      el("p", { class:"m-summary" }, [text(summary || "Ingen sammanfattning tillgänglig ännu.")])
+    ]);
+    if (keywords.length){
+      var kwWrap = el("div", { class:"m-keywords" });
+      keywords.slice(0,6).forEach(function(k){ kwWrap.appendChild(el("span", { class:"kw" }, [text(k)])); });
+      mainEl.appendChild(kwWrap);
+    }
+    var metaEl = el("div", { class:"m-meta" }, [
+      text(fmtDuration(mtg.duration)),
+      el("svg", { class:"chevron", viewBox:"0 0 16 16", fill:"none", stroke:"currentColor", "stroke-width":"1.6", html:'<path d="M6 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/>' })
+    ]);
+    sum.appendChild(whenEl); sum.appendChild(mainEl); sum.appendChild(metaEl);
+    details.appendChild(sum);
+
+    var body = el("div", { class:"m-body" });
+    var inner = el("div", { class:"m-body-inner" });
+
+    var aiSection = el("div", {});
+    aiSection.appendChild(el("h3", {}, [text("Åtgärdspunkter")]));
+    if (!actionGroups.length){
+      aiSection.appendChild(el("p", { class:"ai-empty" }, [text("Inga åtgärdspunkter identifierade.")]));
+    } else {
+      var aiWrap = el("div", { class:"m-actionitems" });
+      var checkboxes = [];
+      actionGroups.forEach(function(g){
+        var grp = el("div", {});
+        if (g.owner) grp.appendChild(el("p", { class:"ai-owner" }, [text(g.owner)]));
+        g.items.forEach(function(itemText){
+          var cb = el("input", { type:"checkbox" });
+          var line = el("label", { class:"ai-line" }, [cb, el("span", {}, [text(itemText)])]);
+          grp.appendChild(line);
+          checkboxes.push({ cb: cb, text: (g.owner ? g.owner + ": " : "") + itemText });
+        });
+        aiWrap.appendChild(grp);
+      });
+      aiSection.appendChild(aiWrap);
+
+      var addSelectedBtn = el("button", { class:"btn btn-small", type:"button" }, [text("Lägg till valda som uppgifter")]);
+      addSelectedBtn.addEventListener("click", function(){
+        var chosen = checkboxes.filter(function(c){ return c.cb.checked; });
+        if (!chosen.length) return;
+        chosen.forEach(function(c){ addTodo(c.text, mtg); });
+        chosen.forEach(function(c){ c.cb.checked = false; });
+      });
+      aiSection.appendChild(el("div", { style:"margin-top:10px" }, [addSelectedBtn]));
+    }
+    inner.appendChild(aiSection);
+
+    var footer = el("div", { class:"m-footer" });
+    var qa = el("form", { class:"quick-add" });
+    var qaInput = el("input", { type:"text", placeholder:"Egen uppgift för det här mötet…", autocomplete:"off" });
+    var qaBtn = el("button", { class:"btn btn-small btn-primary", type:"submit" }, [text("Lägg till")]);
+    qa.appendChild(qaInput); qa.appendChild(qaBtn);
+    qa.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var v = qaInput.value.trim();
+      if (!v) return;
+      addTodo(v, mtg);
+      qaInput.value = "";
+    });
+    footer.appendChild(qa);
+    footer.appendChild(el("a", { class:"m-open-link", href:"https://app.fireflies.ai/view/"+encodeURIComponent(id), target:"_blank", rel:"noopener" }, [text("Öppna i Fireflies ↗")]));
+    inner.appendChild(footer);
+
+    body.appendChild(inner);
+    details.appendChild(body);
+    return details;
+  }
+
+  // ---------- render: todos ----------
+  var todoListEl = document.getElementById("todo-list");
+  var todoCountEl = document.getElementById("todo-count");
+
+  function renderTodos(){
+    todoListEl.innerHTML = "";
+    if (todosError){
+      todoListEl.appendChild(el("li", { class:"todo-empty" }, [text("Kunde inte läsa uppgifter just nu.")]));
+      todoCountEl.textContent = "";
+      return;
+    }
+    if (!dbReady){
+      todoListEl.appendChild(el("li", { class:"todo-empty" }, [text("Läser in…")]));
+      todoCountEl.textContent = "";
+      return;
+    }
+    var open = todos.filter(function(t){ return !t.done; }).length;
+    todoCountEl.textContent = todos.length ? (open + " av " + todos.length + " kvar") : "";
+
+    if (!todos.length){
+      todoListEl.appendChild(el("li", { class:"todo-empty" }, [text("Inga uppgifter än. Lägg till en ovan, eller från ett möte.")]));
+      return;
+    }
+    var ordered = todos.slice().sort(function(a,b){
+      if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+      return (b.createdAt||0) - (a.createdAt||0);
+    });
+    ordered.forEach(function(t){
+      var cb = el("input", { type:"checkbox" });
+      cb.checked = !!t.done;
+      cb.addEventListener("change", function(){ toggleTodo(t.id, !!t.done); });
+      var textWrap = el("div", { class:"todo-text" }, [text(t.text || "")]);
+      if (t.meetingTitle) textWrap.appendChild(el("span", { class:"todo-src" }, [text(t.meetingTitle)]));
+      var del = el("button", { class:"todo-del", type:"button", "aria-label":"Ta bort uppgift", title:"Ta bort" }, [text("×")]);
+      del.addEventListener("click", function(){ deleteTodo(t.id); });
+      var li = el("li", { class:"todo-item" + (t.done ? " done" : "") }, [cb, textWrap, del]);
+      todoListEl.appendChild(li);
+    });
+  }
+
+  document.getElementById("todo-add-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var input = document.getElementById("todo-add-input");
+    var v = input.value.trim();
+    if (!v) return;
+    addTodo(v, null);
+    input.value = "";
+  });
+
+  // ---------- capability wiring ----------
+  var mcpUnsub = null;
+
+  function subscribeMeetings(){
+    if (!mcpNS) return;
+    mcpUnsub = mcpNS.watchTool(
+      "Fireflies",
+      "fireflies_get_transcripts",
+      TOOL_INPUT,
+      function(ev){
+        refreshing = false;
+        updateRefreshBtn();
+        if (ev.type === "data"){
+          var payload = ev.result && ev.result.payload;
+          var list = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.transcripts) ? payload.transcripts : null);
+          if (list){
+            meetings = list;
+            meetingsError = null;
+            clearBanner();
+          } else {
+            meetingsError = { code:"bad_request", message:"Oväntat svarsformat." };
+            if (!meetings) meetings = null;
+          }
+          renderMeetings();
+        } else {
+          var err = ev.error || {};
+          if (err.code === "needs_reauth" || err.code === "server_not_connected" ||
+              err.code === "not_granted" || err.code === "capability_disabled" ||
+              err.code === "capability_removed" || err.code === "blocked_by_policy"){
+            meetings = null;
+            meetingsError = err;
+            renderMeetings();
+          } else {
+            meetingsError = err;
+            if (meetings && meetings.length) meetingsStale = true;
+          }
+          var b = mcpErrorBanner(err);
+          showBanner(b.kind, b.msg);
+        }
+      },
+      { refetchInterval: 5 * 60 * 1000 }
+    );
+  }
+
+  function updateRefreshBtn(){
+    var btn = document.getElementById("refresh-btn");
+    btn.disabled = refreshing;
+    btn.innerHTML = refreshing
+      ? '<span class="spin"></span> Uppdaterar…'
+      : '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13.65 2.35A7 7 0 1 0 15 8" stroke-linecap="round"/><path d="M13 1v4h-4" stroke-linecap="round" stroke-linejoin="round"/></svg> Uppdatera';
+  }
+
+  document.getElementById("refresh-btn").addEventListener("click", function(){
+    if (!mcpNS || refreshing) return;
+    refreshing = true;
+    updateRefreshBtn();
+    mcpNS.invalidate("Fireflies", "fireflies_get_transcripts", TOOL_INPUT).catch(function(){
+      refreshing = false;
+      updateRefreshBtn();
+    });
+  });
+
+  function subscribeTodos(){
+    if (!dbNS) return;
+    dbNS.collection("todos").orderBy("createdAt", "desc").onSnapshot(
+      function(snap){
+        dbReady = true;
+        todosError = null;
+        todos = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); });
+        renderTodos();
+      },
+      function(err){
+        todosError = err;
+        renderTodos();
+      }
+    );
+  }
+
+  function addTodo(text_, meeting){
+    if (!dbNS) return;
+    var body = { text: text_, done: false, createdAt: Date.now() };
+    if (meeting){ body.meetingId = String(meeting.id||""); body.meetingTitle = meeting.title || ""; }
+    dbNS.collection("todos").add(body).catch(function(){});
+  }
+  function toggleTodo(id, current){
+    if (!dbNS) return;
+    dbNS.doc("todos/" + id).update({ done: !current }).catch(function(){});
+  }
+  function deleteTodo(id){
+    if (!dbNS) return;
+    dbNS.doc("todos/" + id).delete().catch(function(){});
+  }
+
+  // ---------- boot ----------
+  renderSkeleton();
+  renderTodos();
+
+  Promise.resolve(window.claude ? window.claude.use("mcp") : null).then(function(ns){
+    mcpNS = ns;
+    if (!mcpNS){
+      meetings = null;
+      showBanner("danger", "Den här vyn har inte tillgång till anslutningar. Öppna sidan på claude.ai för att se dina möten.");
+      renderMeetings();
+      return;
+    }
+    subscribeMeetings();
+  });
+
+  Promise.resolve(window.claude ? window.claude.use("db") : null).then(function(ns){
+    dbNS = ns;
+    if (!dbNS){
+      todosError = { code:"not_granted", message:"no db" };
+      renderTodos();
+      return;
+    }
+    subscribeTodos();
+  });
+})();
+</script>
