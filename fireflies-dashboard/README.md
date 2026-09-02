@@ -9,12 +9,27 @@ Publicerad artifact: https://claude.ai/code/artifact/f08a82bf-527c-49c4-a353-9b3
 ## Vad den gör
 
 - Hämtar dina möten live via Fireflies-anslutningen (`mcp`-kapaciteten,
-  verktyget `fireflies_get_transcripts`) — ingen API-nyckel lagras i sidan.
-- Listar mötena i datumordning med tid, längd, sammanfattning och nyckelord.
+  verktygen `fireflies_get_transcripts` och `fireflies_get_transcript`) —
+  ingen API-nyckel lagras i sidan.
+- Listar mötena i datumordning, grupperade per månad, med tid, längd,
+  sammanfattning och nyckelord. Statistikrutor högst upp visar möten och
+  mötestid denna vecka samt veckans vanligaste ämne.
+- Sök/filtrera möten på nyckelord och datumintervall; "Ladda fler möten"
+  hämtar äldre sidor bortom de senaste 50.
 - Bryter ut mötets åtgärdspunkter per ansvarig och låter dig bocka för vilka
   som ska bli uppgifter, eller skriva en egen uppgift kopplad till mötet.
+- Fullständig transkription med tidsstämplade djuplänkar till Fireflies kan
+  visas per möte (hämtas först vid klick).
+- "Kopiera sammanfattning" och en badge för möten utan identifierade
+  åtgärdspunkter.
 - Uppgifterna sparas i artifactens `db`-kapacitet (persisterar mellan
-  besök) i en sidopanel, med bock-av/på och borttagning.
+  besök) i en sidopanel: filtrera per möte, sätt förfallodatum/prioritet,
+  redigera text inline, och boka en uppföljning direkt i Google Kalender
+  via `mcp`-anropet `create_event`.
+
+**Obs:** Google Kalender-integrationen (`create_event`) kunde inte
+testköras innan publicering eftersom ett testanrop skulle skapa en riktig
+kalenderhändelse. Verifiera gärna första bokningen manuellt.
 
 ## Köra/redigera
 
