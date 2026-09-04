@@ -167,9 +167,16 @@
   .m-keywords{ display:flex; flex-wrap:wrap; gap:6px; }
   .kw{ font-size:11px; padding:3px 8px; border-radius:20px; background:var(--accent-soft); color:var(--accent-ink); font-weight:500; letter-spacing:.01em; }
   .badge-noaction{ font-size:11px; padding:3px 8px; border-radius:20px; background:var(--line); color:var(--muted); font-weight:500; }
-  .m-meta{ text-align:right; font-family:"IBM Plex Mono", monospace; font-size:11.5px; color:var(--muted); white-space:nowrap; }
-  .m-meta .badge-noaction{ display:block; width:fit-content; margin:6px 0 0 auto; font-family:"IBM Plex Sans",sans-serif; }
-  .m-meta .chevron{ display:block; margin-top:8px; margin-left:auto; width:16px; height:16px; color:var(--muted); transition:transform .15s ease; }
+  .m-meta{ display:flex; flex-direction:column; align-items:flex-end; gap:6px; font-family:"IBM Plex Mono", monospace; font-size:11.5px; color:var(--muted); white-space:nowrap; }
+  .m-meta-top{ display:flex; align-items:center; gap:8px; }
+  .m-meta .badge-noaction{ font-family:"IBM Plex Sans",sans-serif; }
+  .ff-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:24px; height:24px; border-radius:6px; border:1px solid var(--line);
+    background:var(--surface); color:var(--muted); flex:none;
+  }
+  .ff-btn:hover{ color:var(--accent-ink); border-color:var(--accent); background:var(--accent-soft); }
+  .m-meta .chevron{ display:block; margin-left:auto; width:16px; height:16px; color:var(--muted); transition:transform .15s ease; }
   .meeting[open] .m-meta .chevron{ transform:rotate(90deg); }
 
   .m-body{ padding:0 18px 18px; border-top:1px solid var(--line); }
@@ -190,8 +197,6 @@
 
   .m-footer{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .m-links{ display:flex; align-items:center; gap:12px; }
-  .m-open-link{ font-size:12.5px; color:var(--muted); text-decoration:none; }
-  .m-open-link:hover{ color:var(--accent-ink); text-decoration:underline; }
   .copy-btn{ font-size:12.5px; color:var(--muted); background:none; border:none; cursor:pointer; padding:0; }
   .copy-btn:hover{ color:var(--accent-ink); }
 
@@ -595,8 +600,15 @@
       el("p", { class:"m-teaser" }, [text(teaser || "Ingen sammanfattning tillgänglig ännu.")])
     ]);
 
+    var ffLink = "https://app.fireflies.ai/view/" + encodeURIComponent(id);
+    var ffQuickBtn = el("a", {
+      class:"ff-btn", href:ffLink, target:"_blank", rel:"noopener",
+      title:"Öppna mötet i Fireflies", "aria-label":"Öppna mötet i Fireflies",
+      html:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 2H14v4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2 7.5 8.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    });
+    ffQuickBtn.addEventListener("click", function(ev){ ev.stopPropagation(); });
     var metaEl = el("div", { class:"m-meta" }, [
-      text(fmtDuration(mtg.duration)),
+      el("div", { class:"m-meta-top" }, [ text(fmtDuration(mtg.duration)), ffQuickBtn ]),
       actionGroups.length ? null : el("span", { class:"badge-noaction" }, [text("Inga åtgärder")]),
       el("svg", { class:"chevron", viewBox:"0 0 16 16", fill:"none", stroke:"currentColor", "stroke-width":"1.6", html:'<path d="M6 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/>' })
     ]);
@@ -694,7 +706,7 @@
       });
     });
     links.appendChild(copyBtn);
-    links.appendChild(el("a", { class:"m-open-link", href:"https://app.fireflies.ai/view/"+encodeURIComponent(id), target:"_blank", rel:"noopener" }, [text("Öppna i Fireflies ↗")]));
+    links.appendChild(el("a", { class:"btn btn-small", href:ffLink, target:"_blank", rel:"noopener" }, [text("Öppna i Fireflies ↗")]));
     footer.appendChild(links);
     inner.appendChild(footer);
 
