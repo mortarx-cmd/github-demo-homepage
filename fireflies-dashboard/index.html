@@ -159,15 +159,16 @@
   .m-when .day{ font-weight:500; color:var(--ink-soft); display:block; }
 
   .m-main .m-title{ font-family:"Fraunces", Georgia, serif; font-size:17px; font-weight:500; margin:0 0 6px; text-wrap:balance; }
-  .m-main .m-summary{
+  .m-main .m-teaser{
     color:var(--ink-soft); font-size:13.5px; margin:0;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;
   }
-  .meeting[open] .m-main .m-summary{ -webkit-line-clamp:unset; }
-  .m-keywords{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .meeting[open] .m-main .m-teaser{ display:none; }
+  .m-keywords{ display:flex; flex-wrap:wrap; gap:6px; }
   .kw{ font-size:11px; padding:3px 8px; border-radius:20px; background:var(--accent-soft); color:var(--accent-ink); font-weight:500; letter-spacing:.01em; }
   .badge-noaction{ font-size:11px; padding:3px 8px; border-radius:20px; background:var(--line); color:var(--muted); font-weight:500; }
   .m-meta{ text-align:right; font-family:"IBM Plex Mono", monospace; font-size:11.5px; color:var(--muted); white-space:nowrap; }
+  .m-meta .badge-noaction{ display:block; width:fit-content; margin:6px 0 0 auto; font-family:"IBM Plex Sans",sans-serif; }
   .m-meta .chevron{ display:block; margin-top:8px; margin-left:auto; width:16px; height:16px; color:var(--muted); transition:transform .15s ease; }
   .meeting[open] .m-meta .chevron{ transform:rotate(90deg); }
 
@@ -175,6 +176,11 @@
   .m-body-inner{ padding-top:16px; display:grid; gap:18px; }
   .m-body h3{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; font-weight:600; }
   .h3-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+
+  .m-summary-list{ margin:0; padding-left:17px; display:grid; gap:7px; }
+  .m-summary-list li{ font-size:13.5px; color:var(--ink-soft); line-height:1.55; }
+  .m-summary-list li::marker{ color:var(--accent); }
+  .m-summary-section .m-keywords{ margin-top:12px; }
 
   .m-actionitems{ display:grid; gap:10px; }
   .ai-owner{ font-size:12px; font-weight:600; color:var(--ink-soft); margin:0 0 4px; }
@@ -388,6 +394,23 @@
     var h = Math.floor(m/60), rem = m%60;
     return h + "h" + (rem ? " " + rem + "min" : "");
   }
+  // Splits a dense summary paragraph into scannable sentences. Falls back
+  // to the whole string as one "sentence" if the split can't find breaks
+  // (older browsers without lookbehind support, or unusual punctuation).
+  function splitSentences(raw){
+    if (!raw || typeof raw !== "string") return [];
+    var parts;
+    try{
+      parts = raw.split(/(?<=[.!?])\s+(?=[A-ZÅÄÖ0-9])/);
+    }catch(e){
+      parts = raw.split(/(?:\. )/).map(function(s, i, arr){ return i < arr.length-1 ? s + "." : s; });
+    }
+    return parts.map(function(s){ return s.trim(); }).filter(Boolean);
+  }
+  function truncate(str, max){
+    if (!str) return "";
+    return str.length > max ? str.slice(0, max - 1).trim() + "…" : str;
+  }
   function parseActionItems(raw){
     if (!raw || typeof raw !== "string") return [];
     var lines = raw.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
@@ -556,6 +579,8 @@
     var id = String(mtg.id || "");
     var when = fmtDate(mtg.dateString);
     var summaryText = (mtg.summary && mtg.summary.short_summary) || "";
+    var sentences = splitSentences(summaryText);
+    var teaser = truncate(sentences[0] || summaryText, 110);
     var keywords = (mtg.summary && mtg.summary.keywords) || [];
     var actionGroups = parseActionItems(mtg.summary && mtg.summary.action_items);
 
@@ -567,15 +592,12 @@
     var whenEl = el("div", { class:"m-when" }, [ el("span", { class:"day" }, [text(when.day)]), text(when.time) ]);
     var mainEl = el("div", { class:"m-main" }, [
       el("p", { class:"m-title" }, [text(mtg.title || "Namnlöst möte")]),
-      el("p", { class:"m-summary" }, [text(summaryText || "Ingen sammanfattning tillgänglig ännu.")])
+      el("p", { class:"m-teaser" }, [text(teaser || "Ingen sammanfattning tillgänglig ännu.")])
     ]);
-    var kwWrap = el("div", { class:"m-keywords" });
-    keywords.slice(0,6).forEach(function(k){ kwWrap.appendChild(el("span", { class:"kw" }, [text(k)])); });
-    if (!actionGroups.length) kwWrap.appendChild(el("span", { class:"badge-noaction" }, [text("Inga åtgärder")]));
-    if (keywords.length || !actionGroups.length) mainEl.appendChild(kwWrap);
 
     var metaEl = el("div", { class:"m-meta" }, [
       text(fmtDuration(mtg.duration)),
+      actionGroups.length ? null : el("span", { class:"badge-noaction" }, [text("Inga åtgärder")]),
       el("svg", { class:"chevron", viewBox:"0 0 16 16", fill:"none", stroke:"currentColor", "stroke-width":"1.6", html:'<path d="M6 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/>' })
     ]);
     sum.appendChild(whenEl); sum.appendChild(mainEl); sum.appendChild(metaEl);
@@ -583,6 +605,22 @@
 
     var body = el("div", { class:"m-body" });
     var inner = el("div", { class:"m-body-inner" });
+
+    var summarySection = el("div", { class:"m-summary-section" });
+    summarySection.appendChild(el("h3", {}, [text("Sammanfattning")]));
+    if (sentences.length){
+      var sList = el("ul", { class:"m-summary-list" });
+      sentences.forEach(function(s){ sList.appendChild(el("li", {}, [text(s)])); });
+      summarySection.appendChild(sList);
+    } else {
+      summarySection.appendChild(el("p", { class:"ai-empty" }, [text("Ingen sammanfattning tillgänglig ännu.")]));
+    }
+    if (keywords.length){
+      var kwWrap = el("div", { class:"m-keywords" });
+      keywords.slice(0,6).forEach(function(k){ kwWrap.appendChild(el("span", { class:"kw" }, [text(k)])); });
+      summarySection.appendChild(kwWrap);
+    }
+    inner.appendChild(summarySection);
 
     var aiSection = el("div", {});
     aiSection.appendChild(el("h3", {}, [text("Åtgärdspunkter")]));
